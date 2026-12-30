@@ -767,8 +767,8 @@
 
     function copyBuildList() {
       if (!currentData) return;
-      const lines = currentData.parts.map(p => `${p.category.toUpperCase()}: ${p.name} — ₹${p.price_inr.toLocaleString("en-IN")}`);
-      lines.push(`\nTOTAL: ₹${currentData.total_price_inr.toLocaleString("en-IN")}`);
+      const lines = currentData.parts.map(p => `${p.category.toUpperCase()}: ${p.name} — ₹${p.price_inr.toLocaleString("en-IN"));
+      lines.push("\\nTOTAL: ₹${currentData.total_price_inr.toLocaleString("en-IN"));
       navigator.clipboard.writeText(lines.join("\n"));
       alert("Spec sheet copied to clipboard.");
     }
