@@ -134,6 +134,38 @@
     .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
     .stat-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem; }
 
+    .telemetry-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 1.1rem;
+    }
+    @media (max-width: 740px) { .telemetry-grid { grid-template-columns: 1fr; } }
+    .tele-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.95rem 1.15rem;
+    }
+    .tele-top { display: flex; justify-content: space-between; align-items: center; }
+    .tele-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .tele-badge { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 5px; background: var(--surface-subtle); }
+    .tele-main { font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; font-weight: 700; margin-top: 0.35rem; }
+    .tele-bar { height: 7px; background: var(--surface-subtle); border-radius: 99px; overflow: hidden; margin-top: 0.55rem; }
+    .tele-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+    .saved-drawer {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 1.15rem 1.35rem; margin-top: 1.25rem; display: none;
+    }
+    .saved-list { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
+    .saved-pill {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.45rem 0.75rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .saved-pill:hover { border-color: var(--ink); }
+    .del-x { color: var(--accent); font-weight: 800; padding-left: 0.3rem; }
+
+    .fps-tag {
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem;
+      font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; margin-left: 0.4rem; vertical-align: middle;
+    }
+
     .split-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
       padding: 1rem 1.25rem; margin-bottom: 1.1rem;
@@ -284,6 +316,8 @@
     <div id="results" class="results">
       <div class="summary-strip" id="summary-strip"></div>
 
+      <div class="telemetry-grid" id="telemetry-grid"></div>
+
       <div class="split-card">
         <div style="font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Cost Allocation</div>
         <div class="split-bar" id="split-bar"></div>
@@ -298,6 +332,7 @@
             <div id="grand-total" style="font-family:'Space Grotesk',sans-serif; font-size:1.75rem; font-weight:700; color:var(--ink);">₹0</div>
           </div>
           <div class="action-group">
+            <button class="sec-btn" onclick="saveCurrentBuild()">Save Build</button>
             <button class="sec-btn" onclick="copyBuildList()">Copy Spec Sheet</button>
             <button class="sec-btn" onclick="window.print()">Export PDF</button>
           </div>
@@ -319,6 +354,13 @@
       <div class="advisor-card">
         <h3>Build Notes & Performance Analysis</h3>
         <div class="advisor-text" id="advisor-text"></div>
+      </div>
+
+      <div class="saved-drawer" id="saved-drawer">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.74rem; font-weight:700; color:var(--muted); text-transform:uppercase;">
+          Saved Builds Vault (Click to Load)
+        </div>
+        <div class="saved-list" id="saved-list"></div>
       </div>
     </div>
   </div>
@@ -458,7 +500,9 @@
 
       document.getElementById("grand-total").textContent = "₹" + total.toLocaleString("en-IN");
       document.getElementById("advisor-text").textContent = currentData.ai_explanation;
+      renderTelemetry();
       renderFPS();
+      renderSavedVault();
       document.getElementById("results").style.display = "block";
     }
 
@@ -502,25 +546,113 @@
         { title: "Ghost of Tsushima", setting: currentRes + " Very High", base: 88 },
         { title: "The Witcher 3 Next-Gen", setting: currentRes + " Ultra", base: 86 },
         { title: "Elden Ring", setting: currentRes + " Maximum (60 Cap)", base: 60 },
+        { title: "Helldivers 2", setting: currentRes + " High Quality", base: 76 },
         { title: "Forza Horizon 5", setting: currentRes + " Extreme/Ultra", base: 112 },
         { title: "GTA V Enhanced", setting: currentRes + " Very High", base: 128 },
         { title: "Marvel Rivals", setting: currentRes + " High Competitive", base: Math.round(135 * cpuBonus) },
-        { title: "Valorant / CS2", setting: currentRes + " Competitive", base: Math.round(240 * cpuBonus) }
+        { title: "Counter-Strike 2", setting: currentRes + " Competitive High", base: Math.round(195 * cpuBonus) },
+        { title: "Valorant", setting: currentRes + " Competitive Max", base: Math.round(280 * cpuBonus) }
       ];
 
       document.getElementById("fps-grid").innerHTML = games.map(g => {
         const rawFps = Math.max(20, Math.round(g.base * mult * resScale));
         const fps = g.title === 'Elden Ring' ? Math.min(60, rawFps) : rawFps;
         const pct = Math.min(100, Math.round((fps / 165) * 100));
+        let tagText = "Playable", tagBg = "#fef3c7", tagCol = "#92400e", barCol = "#d97706";
+        if (fps >= 110) { tagText = "High-Refresh"; tagBg = "#dcfce7"; tagCol = "#166534"; barCol = "#0f766e"; }
+        else if (fps >= 58) { tagText = "Smooth 60+"; tagBg = "#e0f2fe"; tagCol = "#075985"; barCol = "#0284c7"; }
+        else if (fps < 32) { tagText = "Heavy Load"; tagBg = "#fee2e2"; tagCol = "#991b1b"; barCol = "#e14817"; }
         return `
           <div class="fps-item">
             <div class="fps-game">${g.title}</div>
             <div class="fps-setting">${g.setting}</div>
-            <div class="fps-num">~${fps} FPS</div>
-            <div class="fps-bar-bg"><div class="fps-bar-fill" style="width:${pct}%"></div></div>
+            <div class="fps-num">~${fps} FPS <span class="fps-tag" style="background:${tagBg};color:${tagCol};">${tagText}</span></div>
+            <div class="fps-bar-bg"><div class="fps-bar-fill" style="width:${pct}%;background:${barCol};"></div></div>
           </div>
         `;
       }).join("");
+    }
+
+    function renderTelemetry() {
+      const cpu = currentData.parts.find(p => p.category === "cpu");
+      const gpu = currentData.parts.find(p => p.category === "gpu");
+      const psu = currentData.parts.find(p => p.category === "psu");
+
+      const estDraw = (cpu?.tdp_watts || 65) + (gpu?.tdp_watts || 165) + 95;
+      const psuCap = psu?.wattage_capacity || 550;
+      const loadPct = Math.min(100, Math.round((estDraw / psuCap) * 100));
+      const headroom = psuCap - estDraw;
+      const psuColor = loadPct <= 75 ? "#0f766e" : (loadPct <= 88 ? "#d97706" : "#e14817");
+
+      const gpuTier = getGpuTierScore(gpu?.name || "");
+      const cpuScore = cpu?.perf_score || 50;
+      let balanceLabel = "Optimal Pairing", balanceNote = "Well-matched CPU & GPU throughput", balPct = 50, balColor = "#0f766e";
+      if (gpuTier >= 1.35 && cpuScore < 72) {
+        balanceLabel = "Slight CPU Limit (1080p)"; balanceNote = "Best experienced at 1440p or 4K"; balPct = 76; balColor = "#d97706";
+      } else if (gpuTier <= 0.65 && cpuScore >= 75) {
+        balanceLabel = "GPU-Bound Setup"; balanceNote = "Strong CPU headroom for future GPU upgrade"; balPct = 28; balColor = "#0284c7";
+      }
+
+      document.getElementById("telemetry-grid").innerHTML = `
+        <div class="tele-card">
+          <div class="tele-top">
+            <span class="tele-title">Power Telemetry</span>
+            <span class="tele-badge" style="color:${psuColor};">${headroom >= 0 ? '+' + headroom + 'W Headroom' : 'Upgrade PSU'}</span>
+          </div>
+          <div class="tele-main">~${estDraw}W Peak / ${psuCap}W PSU (${loadPct}%)</div>
+          <div class="tele-bar"><div class="tele-fill" style="width:${loadPct}%;background:${psuColor};"></div></div>
+        </div>
+        <div class="tele-card">
+          <div class="tele-top">
+            <span class="tele-title">CPU ↔ GPU Synergy</span>
+            <span class="tele-badge" style="color:${balColor};">${balanceLabel}</span>
+          </div>
+          <div class="tele-main" style="font-size:1.02rem;margin-top:0.45rem;">${balanceNote}</div>
+          <div class="tele-bar"><div class="tele-fill" style="width:${balPct}%;background:${balColor};"></div></div>
+        </div>
+      `;
+    }
+
+    function saveCurrentBuild() {
+      if (!currentData) return;
+      const saved = JSON.parse(localStorage.getItem("specforge_saved") || "[]");
+      const gpuName = currentData.parts.find(p => p.category === "gpu")?.name.split(" ").slice(0, 4).join(" ") || "Build";
+      saved.unshift({
+        id: Date.now(),
+        label: `₹${(currentData.total_price_inr / 1000).toFixed(1)}k • ${gpuName}`,
+        data: JSON.parse(JSON.stringify(currentData))
+      });
+      localStorage.setItem("specforge_saved", JSON.stringify(saved.slice(0, 8)));
+      renderSavedVault();
+    }
+
+    function loadSavedBuild(id) {
+      const saved = JSON.parse(localStorage.getItem("specforge_saved") || "[]");
+      const found = saved.find(s => s.id === id);
+      if (found) {
+        currentData = found.data;
+        renderBuild();
+      }
+    }
+
+    function deleteSavedBuild(e, id) {
+      e.stopPropagation();
+      const saved = JSON.parse(localStorage.getItem("specforge_saved") || "[]").filter(s => s.id !== id);
+      localStorage.setItem("specforge_saved", JSON.stringify(saved));
+      renderSavedVault();
+    }
+
+    function renderSavedVault() {
+      const saved = JSON.parse(localStorage.getItem("specforge_saved") || "[]");
+      const drawer = document.getElementById("saved-drawer");
+      if (!saved.length) { drawer.style.display = "none"; return; }
+      drawer.style.display = "block";
+      document.getElementById("saved-list").innerHTML = saved.map(s => `
+        <div class="saved-pill" onclick="loadSavedBuild(${s.id})">
+          <span>${s.label}</span>
+          <span class="del-x" onclick="deleteSavedBuild(event, ${s.id})">×</span>
+        </div>
+      `).join("");
     }
 
     function copyBuildList() {
