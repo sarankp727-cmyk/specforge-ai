@@ -278,7 +278,7 @@
       font-family: 'Space Grotesk', sans-serif; margin: 0 0 0.65rem; color: var(--ink); font-size: 1.05rem;
     }
     .advisor-text { white-space: pre-line; line-height: 1.65; color: #2b2f36; font-size: 0.94rem; }
-  </style>
+  .desk-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:1.25rem;display:none;}.desk-header{display:flex;justify-content:space-between;align-items:center;padding:1.05rem 1.25rem;background:var(--surface-subtle);border-bottom:1px solid var(--border);}.desk-header h3{font-family:Space Grotesk,sans-serif;margin:0;font-size:1.05rem;}.desk-sub{font-family:monospace;font-size:0.74rem;color:var(--muted);}.desk-row{display:grid;grid-template-columns:145px 1fr 115px 96px;gap:0.9rem;align-items:center;padding:0.95rem 1.25rem;border-bottom:1px solid var(--border);}.grand-combined-bar{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;background:var(--ink);color:#fff;}</style>
 </head>
 <body>
   <div class="container">
@@ -365,9 +365,12 @@
         </div>
       </div>
 
-      <div class="desk-card" id="desk-card">
-        <h3>Matched Monitor & Peripherals Bundle</h3>
-        <div class="desk-grid" id="desk-grid"></div>
+      <div class="desk-section" id="desk-card">
+        <div class="desk-header">
+          <h3>Monitor & Peripherals Setup (20% Desk Allocation)</h3>
+          <span class="desk-sub" id="desk-alloc-tag">Matched to PC Tier</span>
+        </div>
+        <div id="desk-grid"></div>
       </div>
 
       <div class="fps-card">
@@ -464,10 +467,22 @@
       btn.textContent = "Verifying Compatibility Across 574 Parts...";
 
       const includeDesk = document.getElementById("desk-check").checked;
-      const rawBudget = sliderTouched ? Number(document.getElementById("budget-slider").value) : null;
+      const promptText = document.getElementById("prompt").value;
+      let rawBudget = sliderTouched ? Number(document.getElementById("budget-slider").value) : null;
+
+      if (!rawBudget) {
+        const lakhM = promptText.toLowerCase().replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(?:lakh|lakhs|lac|lacs|laks)\b/);
+        const kM = promptText.toLowerCase().replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*k\b/);
+        const numM = promptText.toLowerCase().replace(/,/g, "").match(/\b(\d{5,7})\b/);
+        if (lakhM) rawBudget = Math.round(parseFloat(lakhM[1]) * 100000);
+        else if (kM) rawBudget = Math.round(parseFloat(kM[1]) * 1000);
+        else if (numM) rawBudget = parseInt(numM[1], 10);
+      }
+
+      window.lastFullDeskBudget = rawBudget;
 
       const payload = {
-        prompt: document.getElementById("prompt").value,
+        prompt: promptText,
         budget_override: (includeDesk && rawBudget) ? Math.round(rawBudget * 0.80) : rawBudget,
         use_case_override: selectedWorkload === "auto" ? null : selectedWorkload,
         need_wifi_override: document.getElementById("wifi-check").checked,
@@ -481,11 +496,11 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error("Server returned status " + res.status);
+        if (!res.ok) throw new Error("Server status " + res.status);
         currentData = await res.json();
         renderBuild();
       } catch (e) {
-        alert("Could not reach server (" + e.message + "). Please wait 30s if Render is waking up, then try again.");
+        alert("Could not reach server (" + e.message + "). Wait 30s if Render is waking up, then try again.");
       } finally {
         btn.disabled = false;
         btn.textContent = "Assemble Compatible Build";
@@ -508,10 +523,16 @@
       const total = currentData.total_price_inr;
       const diff = budget - total;
 
+      const includeDeskMode = document.getElementById("desk-check").checked;
+      const fullDeskTarget = window.lastFullDeskBudget || (includeDeskMode ? Math.round(budget / 0.80) : budget);
+      const budgetLabel = includeDeskMode ? "PC Tower Budget (80%)" : "Target Budget";
+      const totalLabel = includeDeskMode ? "PC Tower Total" : "Build Total";
+
       document.getElementById("summary-strip").innerHTML =
-        '<div class="stat-card"><div class="stat-label">Target Budget</div><div class="stat-value">₹' + budget.toLocaleString("en-IN") + '</div></div>' +
-        '<div class="stat-card"><div class="stat-label">Build Total</div><div class="stat-value" style="color:var(--green)">₹' + total.toLocaleString("en-IN") + '</div></div>' +
-        '<div class="stat-card"><div class="stat-label">Headroom</div><div class="stat-value" style="color:' + (diff >= 0 ? 'var(--ink)' : 'var(--accent)') + '">' + (diff >= 0 ? '₹' + diff.toLocaleString("en-IN") : '-₹' + Math.abs(diff).toLocaleString("en-IN")) + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">' + budgetLabel + '</div><div class="stat-value">₹' + budget.toLocaleString("en-IN") + '</div>' +
+        (includeDeskMode ? '<div style="font-size:0.74rem;color:var(--muted);margin-top:0.2rem;">of ₹' + fullDeskTarget.toLocaleString("en-IN") + ' Total Desk Budget</div>' : '') + '</div>' +
+        '<div class="stat-card"><div class="stat-label">' + totalLabel + '</div><div class="stat-value" style="color:var(--green)">₹' + total.toLocaleString("en-IN") + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Tower Headroom</div><div class="stat-value" style="color:' + (diff >= 0 ? 'var(--ink)' : 'var(--accent)') + '">' + (diff >= 0 ? '₹' + diff.toLocaleString("en-IN") : '-₹' + Math.abs(diff).toLocaleString("en-IN")) + '</div></div>' +
         '<div class="stat-card"><div class="stat-label">Profile</div><div class="stat-value">' + prefs.use_case.replace("_", " ").toUpperCase() + '</div></div>';
 
       document.getElementById("split-bar").innerHTML = currentData.parts.map(p => {
@@ -650,30 +671,63 @@
       const card = document.getElementById("desk-card");
       if (!document.getElementById("desk-check").checked) { card.style.display = "none"; return; }
       const total = currentData.total_price_inr;
+      const fullTarget = window.lastFullDeskBudget || Math.round(total / 0.80);
+      const periphBudget = Math.max(8000, fullTarget - currentData.detected_preferences.budget_inr);
+
+      const DESK_ICONS = {
+        Monitor: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+        Keyboard: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
+        Mouse: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>'
+      };
+
       let items = [];
-      if (total >= 120000) {
+      if (periphBudget >= 28000 || total >= 120000) {
         items = [
-          { cat: "Monitor", name: "LG UltraGear 27GS75Q 27-inch 1440p", spec: "QHD IPS - 180Hz - 1ms - G-Sync", price: 21500 },
-          { cat: "Keyboard", name: "Keychron K2 V2 Wireless Mechanical", spec: "75% Hot-Swappable - Brown Switches", price: 7800 },
-          { cat: "Mouse", name: "Logitech G Pro X Superlight", spec: "HERO 25K Sensor - 63g Wireless", price: 9900 }
+          { cat: "Monitor", name: "LG UltraGear 27GS75Q 27-inch 1440p", spec: "QHD IPS • 180Hz • 1ms • G-Sync Compatible", price: 21500 },
+          { cat: "Keyboard", name: "Keychron K2 V2 Wireless Mechanical", spec: "75% Hot-Swappable • Tactile Brown Switches", price: 7800 },
+          { cat: "Mouse", name: "Logitech G Pro X Superlight", spec: "HERO 25K Sensor • 63g Ultralight Wireless", price: 9900 }
         ];
-      } else if (total >= 65000) {
+      } else if (periphBudget >= 16000 || total >= 65000) {
         items = [
-          { cat: "Monitor", name: "Acer Nitro XV272U V3 27-inch 1440p", spec: "QHD IPS - 180Hz - 0.5ms - HDR400", price: 16200 },
-          { cat: "Keyboard", name: "Royal Kludge RK84 Wireless Mech", spec: "Tri-Mode - Red Linear Switches", price: 4600 },
-          { cat: "Mouse", name: "Razer Cobra / Logitech G304", spec: "Lightweight Gaming Sensor - 1000Hz", price: 2900 }
+          { cat: "Monitor", name: "Acer Nitro XV272U V3 27-inch 1440p", spec: "QHD IPS • 180Hz • 0.5ms • HDR400", price: 16200 },
+          { cat: "Keyboard", name: "Royal Kludge RK84 Wireless Mechanical", spec: "Tri-Mode Wireless • Red Linear Switches", price: 4600 },
+          { cat: "Mouse", name: "Logitech G304 Lightspeed Wireless", spec: "HERO 12K Sensor • 1000Hz Polling • 99g", price: 2795 }
         ];
       } else {
         items = [
-          { cat: "Monitor", name: "MSI G244F E2 24-inch 1080p", spec: "FHD Rapid IPS - 180Hz - 1ms", price: 9400 },
-          { cat: "Keyboard", name: "Redragon K552 Kumara RGB", spec: "TKL Mechanical - Outemu Red", price: 2400 },
-          { cat: "Mouse", name: "Logitech G102 Lightsync", spec: "8000 DPI Gaming Sensor - 85g", price: 1495 }
+          { cat: "Monitor", name: "MSI G244F E2 24-inch 1080p", spec: "FHD Rapid IPS • 180Hz • 1ms • Adaptive Sync", price: 9400 },
+          { cat: "Keyboard", name: "Redragon K552 Kumara Mechanical", spec: "TKL Compact • Outemu Red Switches", price: 2400 },
+          { cat: "Mouse", name: "Logitech G102 Lightsync Gaming", spec: "8000 DPI Optical Sensor • 85g Lightweight", price: 1495 }
         ];
       }
+
       const deskSum = items.reduce((a, b) => a + b.price, 0);
-      document.getElementById("desk-grid").innerHTML = items.map(i =>
-        '<div class="desk-item"><div class="desk-cat">' + i.cat + '</div><div class="desk-name">' + i.name + '</div><div class="desk-spec">' + i.spec + '</div><div class="desk-price">₹' + i.price.toLocaleString("en-IN") + '</div></div>'
-      ).join("") + '<div style="grid-column:1/-1;font-size:0.82rem;color:var(--muted);text-align:right;">Complete Desk Total (PC + Gear): <strong style="color:var(--ink);">₹' + (total + deskSum).toLocaleString("en-IN") + '</strong></div>';
+      const grandAll = total + deskSum;
+      document.getElementById("desk-alloc-tag").textContent = "Peripherals Budget: ₹" + periphBudget.toLocaleString("en-IN");
+
+      const rowsHtml = items.map(i => {
+        const q = encodeURIComponent(i.name + " price india");
+        return '<div class="desk-row">' +
+          '<div><span class="cat-badge">' + (DESK_ICONS[i.cat] || "") + i.cat + '</span></div>' +
+          '<div><div class="part-name">' + i.name + '</div><div class="part-specs">' + i.spec + '</div></div>' +
+          '<div class="part-price">₹' + i.price.toLocaleString("en-IN") + '</div>' +
+          '<div style="text-align:right;"><a class="shop-link" href="https://google.com' + q + '" target="_blank" rel="noopener">Compare</a></div>' +
+        '</div>';
+      }).join("");
+
+      const footerHtml =
+        '<div class="total-bar" style="border-bottom:1px solid var(--border);">' +
+          '<div><div style="font-family:monospace;font-size:0.74rem;color:var(--muted);text-transform:uppercase;">Peripherals & Monitor Subtotal</div>' +
+          '<div style="font-family:Space Grotesk,sans-serif;font-size:1.35rem;font-weight:700;color:var(--ink);">₹' + deskSum.toLocaleString("en-IN") + '</div></div>' +
+          '<div style="font-size:0.82rem;color:var(--muted);">PC Tower (₹' + total.toLocaleString("en-IN") + ') + Peripherals (₹' + deskSum.toLocaleString("en-IN") + ')</div>' +
+        '</div>' +
+        '<div class="grand-combined-bar">' +
+          '<div><div style="font-family:monospace;font-size:0.74rem;opacity:0.75;text-transform:uppercase;">Combined Grand Total (Complete Desk Setup)</div>' +
+          '<div style="font-family:Space Grotesk,sans-serif;font-size:1.85rem;font-weight:700;color:#fff;">₹' + grandAll.toLocaleString("en-IN") + '</div></div>' +
+          '<button type="button" class="sec-btn" onclick="copyBuildList()">Copy Full Desk & PC Spec Sheet</button>' +
+        '</div>';
+
+      document.getElementById("desk-grid").innerHTML = rowsHtml + footerHtml;
       card.style.display = "block";
     }
 
