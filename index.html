@@ -653,27 +653,27 @@
       let items = [];
       if (total >= 120000) {
         items = [
-          { cat: "Monitor", name: 'LG UltraGear 27GS75Q 27" 1440p', spec: "QHD IPS • 180Hz • 1ms • G-Sync", price: 21500 },
-          { cat: "Keyboard", name: "Keychron K2 V2 Wireless Mechanical", spec: "75% Hot-Swappable • Brown Switches", price: 7800 },
-          { cat: "Mouse", name: "Logitech G Pro X Superlight", spec: "HERO 25K Sensor • 63g Wireless", price: 9900 }
+          { cat: "Monitor", name: "LG UltraGear 27GS75Q 27-inch 1440p", spec: "QHD IPS - 180Hz - 1ms - G-Sync", price: 21500 },
+          { cat: "Keyboard", name: "Keychron K2 V2 Wireless Mechanical", spec: "75% Hot-Swappable - Brown Switches", price: 7800 },
+          { cat: "Mouse", name: "Logitech G Pro X Superlight", spec: "HERO 25K Sensor - 63g Wireless", price: 9900 }
         ];
       } else if (total >= 65000) {
         items = [
-          { cat: "Monitor", name: 'Acer Nitro XV272U V3 27" 1440p', spec: "QHD IPS • 180Hz • 0.5ms • HDR400", price: 16200 },
-          { cat: "Keyboard", name: "Royal Kludge RK84 Wireless Mech", spec: "Tri-Mode • Red Linear Switches", price: 4600 },
-          { cat: "Mouse", name: "Razer Cobra / Logitech G304", spec: "Lightweight Gaming Sensor • 1000Hz", price: 2900 }
+          { cat: "Monitor", name: "Acer Nitro XV272U V3 27-inch 1440p", spec: "QHD IPS - 180Hz - 0.5ms - HDR400", price: 16200 },
+          { cat: "Keyboard", name: "Royal Kludge RK84 Wireless Mech", spec: "Tri-Mode - Red Linear Switches", price: 4600 },
+          { cat: "Mouse", name: "Razer Cobra / Logitech G304", spec: "Lightweight Gaming Sensor - 1000Hz", price: 2900 }
         ];
       } else {
         items = [
-          { cat: "Monitor", name: 'MSI G244F E2 24" 1080p', spec: "FHD Rapid IPS • 180Hz • 1ms", price: 9400 },
-          { cat: "Keyboard", name: "Redragon K552 Kumara RGB", spec: "TKL Mechanical • Outemu Red", price: 2400 },
-          { cat: "Mouse", name: "Logitech G102 Lightsync", spec: "8000 DPI Gaming Sensor • 85g", price: 1495 }
+          { cat: "Monitor", name: "MSI G244F E2 24-inch 1080p", spec: "FHD Rapid IPS - 180Hz - 1ms", price: 9400 },
+          { cat: "Keyboard", name: "Redragon K552 Kumara RGB", spec: "TKL Mechanical - Outemu Red", price: 2400 },
+          { cat: "Mouse", name: "Logitech G102 Lightsync", spec: "8000 DPI Gaming Sensor - 85g", price: 1495 }
         ];
       }
       const deskSum = items.reduce((a, b) => a + b.price, 0);
       document.getElementById("desk-grid").innerHTML = items.map(i =>
         '<div class="desk-item"><div class="desk-cat">' + i.cat + '</div><div class="desk-name">' + i.name + '</div><div class="desk-spec">' + i.spec + '</div><div class="desk-price">₹' + i.price.toLocaleString("en-IN") + '</div></div>'
-      ).join("") + '<div style="grid-column:1/-1; font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--muted); text-align:right;">Complete Desk Total (PC + Gear): <strong style="color:var(--ink);">₹' + (total + deskSum).toLocaleString("en-IN") + '</strong></div>';
+      ).join("") + '<div style="grid-column:1/-1;font-size:0.82rem;color:var(--muted);text-align:right;">Complete Desk Total (PC + Gear): <strong style="color:var(--ink);">₹' + (total + deskSum).toLocaleString("en-IN") + '</strong></div>';
       card.style.display = "block";
     }
 
