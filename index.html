@@ -310,6 +310,7 @@
           <div class="res-tabs">
             <button type="button" class="res-tab active" id="res-1080" onclick="setResolution('1080p')">1080p High</button>
             <button type="button" class="res-tab" id="res-1440" onclick="setResolution('1440p')">1440p High</button>
+            <button type="button" class="res-tab" id="res-4k" onclick="setResolution('4K')">4K Ultra</button>
           </div>
         </div>
         <div class="fps-grid" id="fps-grid"></div>
@@ -466,6 +467,7 @@
       currentRes = res;
       document.getElementById("res-1080").classList.toggle("active", res === "1080p");
       document.getElementById("res-1440").classList.toggle("active", res === "1440p");
+      document.getElementById("res-4k").classList.toggle("active", res === "4K");
       if (currentData) renderFPS();
     }
 
@@ -488,20 +490,27 @@
       const gpu = currentData.parts.find(p => p.category === "gpu")?.name || "";
       const cpu = currentData.parts.find(p => p.category === "cpu")?.name || "";
       const mult = getGpuTierScore(gpu);
-      const resScale = currentRes === "1440p" ? 0.72 : 1.0;
+      const resScale = currentRes === "4K" ? 0.44 : (currentRes === "1440p" ? 0.72 : 1.0);
       const cpuBonus = /X3D|14600|14700|14900|9700|9800|7700|7800/i.test(cpu) ? 1.15 : 1.0;
 
       const games = [
         { title: "Black Myth: Wukong", setting: currentRes + " High (FSR/DLSS)", base: 64 },
         { title: "Cyberpunk 2077", setting: currentRes + " High Preset", base: 78 },
+        { title: "Alan Wake 2", setting: currentRes + " High (Upscaled)", base: 56 },
+        { title: "Red Dead Redemption 2", setting: currentRes + " Ultra/High", base: 84 },
+        { title: "God of War Ragnarök", setting: currentRes + " High", base: 92 },
+        { title: "Ghost of Tsushima", setting: currentRes + " Very High", base: 88 },
         { title: "The Witcher 3 Next-Gen", setting: currentRes + " Ultra", base: 86 },
+        { title: "Elden Ring", setting: currentRes + " Maximum (60 Cap)", base: 60 },
         { title: "Forza Horizon 5", setting: currentRes + " Extreme/Ultra", base: 112 },
         { title: "GTA V Enhanced", setting: currentRes + " Very High", base: 128 },
+        { title: "Marvel Rivals", setting: currentRes + " High Competitive", base: Math.round(135 * cpuBonus) },
         { title: "Valorant / CS2", setting: currentRes + " Competitive", base: Math.round(240 * cpuBonus) }
       ];
 
       document.getElementById("fps-grid").innerHTML = games.map(g => {
-        const fps = Math.max(24, Math.round(g.base * mult * resScale));
+        const rawFps = Math.max(20, Math.round(g.base * mult * resScale));
+        const fps = g.title === 'Elden Ring' ? Math.min(60, rawFps) : rawFps;
         const pct = Math.min(100, Math.round((fps / 165) * 100));
         return `
           <div class="fps-item">
