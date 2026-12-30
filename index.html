@@ -415,6 +415,7 @@
     let sliderTouched = false;
     let selectedWorkload = "auto";
     let currentData = null;
+    let currentRes = "1080p";
 
     const COLORS = {
       gpu: "#e14817",
@@ -427,13 +428,13 @@
     };
 
     const ICONS = {
-      cpu: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>`,
-      motherboard: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="6" height="6" rx="1"/><path d="M17 7v4M17 15v2M7 17h6"/></svg>`,
-      gpu: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2.5"/><circle cx="15" cy="12" r="2.5"/><path d="M6 18v2M18 18v2"/></svg>`,
-      ram: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="8" rx="1.5"/><path d="M6 15v3M10 15v3M14 15v3M18 15v3M6 10h2M11 10h2M16 10h2"/></svg>`,
-      storage: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 12h4M17 12h.01M21 10h1M21 14h1"/></svg>`,
-      psu: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 9h3M15 12h3M15 15h2"/></svg>`,
-      case: `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 10h6M12 17h.01"/></svg>`
+      cpu: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M15 2v4M2 15h4M18 9h4M18 15h4"/></svg>',
+      motherboard: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="6" height="6" rx="1"/><path d="M17 7v4M17 15v2M7 17h6"/></svg>',
+      gpu: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2.5"/><circle cx="15" cy="12" r="2.5"/><path d="M6 18v2M18 18v2"/></svg>',
+      ram: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="8" rx="1.5"/><path d="M6 15v3M10 15v3M14 15v3M18 15v3M6 10h2M11 10h2M16 10h2"/></svg>',
+      storage: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 12h4M17 12h.01M21 10h1M21 14h1"/></svg>',
+      psu: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 9h3M15 12h3M15 15h2"/></svg>',
+      case: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6M9 10h6M12 17h.01"/></svg>'
     };
 
     function onSliderChange(val) {
@@ -453,7 +454,7 @@
       onSliderChange(budget);
       document.getElementById("wifi-check").checked = wifi;
       document.getElementById("nvidia-check").checked = nvidia;
-      const chip = document.querySelector(`#workload-chips .chip[data-val="${workload}"]`);
+      const chip = document.querySelector('#workload-chips .chip[data-val="' + workload + '"]');
       if (chip) selectWorkload(chip);
     }
 
@@ -463,7 +464,8 @@
       btn.textContent = "Verifying Compatibility Across 574 Parts...";
 
       const includeDesk = document.getElementById("desk-check").checked;
-      let rawBudget = sliderTouched ? Number(document.getElementById("budget-slider").value) : null;
+      const rawBudget = sliderTouched ? Number(document.getElementById("budget-slider").value) : null;
+
       const payload = {
         prompt: document.getElementById("prompt").value,
         budget_override: (includeDesk && rawBudget) ? Math.round(rawBudget * 0.80) : rawBudget,
@@ -479,10 +481,11 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        if (!res.ok) throw new Error("Server returned status " + res.status);
         currentData = await res.json();
         renderBuild();
       } catch (e) {
-        alert("Could not reach server. Please wait 30s if Render is waking up, then try again.");
+        alert("Could not reach server (" + e.message + "). Please wait 30s if Render is waking up, then try again.");
       } finally {
         btn.disabled = false;
         btn.textContent = "Assemble Compatible Build";
@@ -505,49 +508,40 @@
       const total = currentData.total_price_inr;
       const diff = budget - total;
 
-      document.getElementById("summary-strip").innerHTML = `
-        <div class="stat-card"><div class="stat-label">Target Budget</div><div class="stat-value">₹${budget.toLocaleString("en-IN")}</div></div>
-        <div class="stat-card"><div class="stat-label">Build Total</div><div class="stat-value" style="color:var(--green)">₹${total.toLocaleString("en-IN")}</div></div>
-        <div class="stat-card"><div class="stat-label">Headroom</div><div class="stat-value" style="color:${diff >= 0 ? 'var(--ink)' : 'var(--accent)'}">${diff >= 0 ? '₹' + diff.toLocaleString("en-IN") : '-₹' + Math.abs(diff).toLocaleString("en-IN")}</div></div>
-        <div class="stat-card"><div class="stat-label">Profile</div><div class="stat-value">${prefs.use_case.replace("_", " ").toUpperCase()}</div></div>
-      `;
+      document.getElementById("summary-strip").innerHTML =
+        '<div class="stat-card"><div class="stat-label">Target Budget</div><div class="stat-value">₹' + budget.toLocaleString("en-IN") + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Build Total</div><div class="stat-value" style="color:var(--green)">₹' + total.toLocaleString("en-IN") + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Headroom</div><div class="stat-value" style="color:' + (diff >= 0 ? 'var(--ink)' : 'var(--accent)') + '">' + (diff >= 0 ? '₹' + diff.toLocaleString("en-IN") : '-₹' + Math.abs(diff).toLocaleString("en-IN")) + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Profile</div><div class="stat-value">' + prefs.use_case.replace("_", " ").toUpperCase() + '</div></div>';
 
       document.getElementById("split-bar").innerHTML = currentData.parts.map(p => {
         const pct = ((p.price_inr / total) * 100).toFixed(1);
-        return `<div style="width:${pct}%; background:${COLORS[p.category] || '#64748b'}" title="${p.category.toUpperCase()}: ${pct}%"></div>`;
+        return '<div style="width:' + pct + '%; background:' + (COLORS[p.category] || '#64748b') + '" title="' + p.category.toUpperCase() + ': ' + pct + '%"></div>';
       }).join("");
 
       document.getElementById("split-legend").innerHTML = currentData.parts.map(p => {
         const pct = Math.round((p.price_inr / total) * 100);
-        return `<span><span class="dot" style="background:${COLORS[p.category]}"></span>${p.category.toUpperCase()} ${pct}%</span>`;
+        return '<span><span class="dot" style="background:' + COLORS[p.category] + '"></span>' + p.category.toUpperCase() + ' ' + pct + '%</span>';
       }).join("");
 
       document.getElementById("parts-rows").innerHTML = currentData.parts.map((part, idx) => {
         const opts = (currentData.alternatives[part.category] || []).map(opt =>
-          `<option value="${opt.name}" ${opt.name === part.name ? "selected" : ""}>${opt.name} (₹${opt.price_inr.toLocaleString("en-IN")})</option>`
+          '<option value="' + opt.name.replace(/"/g, "&quot;") + '" ' + (opt.name === part.name ? "selected" : "") + '>' + opt.name + ' (₹' + opt.price_inr.toLocaleString("en-IN") + ')</option>'
         ).join("");
         const query = encodeURIComponent(part.name + " price india");
 
-        return `
-          <div class="part-row">
-            <div><span class="cat-badge">${ICONS[part.category] || ""}${part.category}</span></div>
-            <div>
-              <div class="part-name">${part.name}</div>
-              <div class="part-specs">${part.specs}</div>
-            </div>
-            <div>
-              <select class="swap-select" onchange="swapPart(${idx}, this.value)">${opts}</select>
-            </div>
-            <div class="part-price">₹${part.price_inr.toLocaleString("en-IN")}</div>
-            <div style="text-align:right;">
-              <a class="shop-link" href="https://google.com{query}" target="_blank" rel="noopener">Compare</a>
-            </div>
-          </div>
-        `;
+        return '<div class="part-row">' +
+          '<div><span class="cat-badge">' + (ICONS[part.category] || "") + part.category + '</span></div>' +
+          '<div><div class="part-name">' + part.name + '</div><div class="part-specs">' + part.specs + '</div></div>' +
+          '<div><select class="swap-select" onchange="swapPart(' + idx + ', this.value)">' + opts + '</select></div>' +
+          '<div class="part-price">₹' + part.price_inr.toLocaleString("en-IN") + '</div>' +
+          '<div style="text-align:right;"><a class="shop-link" href="https://google.com' + query + '" target="_blank" rel="noopener">Compare</a></div>' +
+        '</div>';
       }).join("");
 
       document.getElementById("grand-total").textContent = "₹" + total.toLocaleString("en-IN");
       document.getElementById("advisor-text").textContent = currentData.ai_explanation;
+
       renderTelemetry();
       renderDeskBundle();
       renderFPS();
@@ -555,7 +549,6 @@
       document.getElementById("results").style.display = "block";
     }
 
-    let currentRes = "1080p";
     function setResolution(res) {
       currentRes = res;
       document.getElementById("res-1080").classList.toggle("active", res === "1080p");
@@ -605,20 +598,18 @@
 
       document.getElementById("fps-grid").innerHTML = games.map(g => {
         const rawFps = Math.max(20, Math.round(g.base * mult * resScale));
-        const fps = g.title === 'Elden Ring' ? Math.min(60, rawFps) : rawFps;
+        const fps = g.title === "Elden Ring" ? Math.min(60, rawFps) : rawFps;
         const pct = Math.min(100, Math.round((fps / 165) * 100));
         let tagText = "Playable", tagBg = "#fef3c7", tagCol = "#92400e", barCol = "#d97706";
         if (fps >= 110) { tagText = "High-Refresh"; tagBg = "#dcfce7"; tagCol = "#166534"; barCol = "#0f766e"; }
         else if (fps >= 58) { tagText = "Smooth 60+"; tagBg = "#e0f2fe"; tagCol = "#075985"; barCol = "#0284c7"; }
         else if (fps < 32) { tagText = "Heavy Load"; tagBg = "#fee2e2"; tagCol = "#991b1b"; barCol = "#e14817"; }
-        return `
-          <div class="fps-item">
-            <div class="fps-game">${g.title}</div>
-            <div class="fps-setting">${g.setting}</div>
-            <div class="fps-num">~${fps} FPS <span class="fps-tag" style="background:${tagBg};color:${tagCol};">${tagText}</span></div>
-            <div class="fps-bar-bg"><div class="fps-bar-fill" style="width:${pct}%;background:${barCol};"></div></div>
-          </div>
-        `;
+        return '<div class="fps-item">' +
+          '<div class="fps-game">' + g.title + '</div>' +
+          '<div class="fps-setting">' + g.setting + '</div>' +
+          '<div class="fps-num">~' + fps + ' FPS <span class="fps-tag" style="background:' + tagBg + ';color:' + tagCol + ';">' + tagText + '</span></div>' +
+          '<div class="fps-bar-bg"><div class="fps-bar-fill" style="width:' + pct + '%;background:' + barCol + ';"></div></div>' +
+        '</div>';
       }).join("");
     }
 
@@ -642,24 +633,48 @@
         balanceLabel = "GPU-Bound Setup"; balanceNote = "Strong CPU headroom for future GPU upgrade"; balPct = 28; balColor = "#0284c7";
       }
 
-      document.getElementById("telemetry-grid").innerHTML = `
-        <div class="tele-card">
-          <div class="tele-top">
-            <span class="tele-title">Power Telemetry</span>
-            <span class="tele-badge" style="color:${psuColor};">${headroom >= 0 ? '+' + headroom + 'W Headroom' : 'Upgrade PSU'}</span>
-          </div>
-          <div class="tele-main">~${estDraw}W Peak / ${psuCap}W PSU (${loadPct}%)</div>
-          <div class="tele-bar"><div class="tele-fill" style="width:${loadPct}%;background:${psuColor};"></div></div>
-        </div>
-        <div class="tele-card">
-          <div class="tele-top">
-            <span class="tele-title">CPU ↔ GPU Synergy</span>
-            <span class="tele-badge" style="color:${balColor};">${balanceLabel}</span>
-          </div>
-          <div class="tele-main" style="font-size:1.02rem;margin-top:0.45rem;">${balanceNote}</div>
-          <div class="tele-bar"><div class="tele-fill" style="width:${balPct}%;background:${balColor};"></div></div>
-        </div>
-      `;
+      document.getElementById("telemetry-grid").innerHTML =
+        '<div class="tele-card">' +
+          '<div class="tele-top"><span class="tele-title">Power Telemetry</span><span class="tele-badge" style="color:' + psuColor + ';">' + (headroom >= 0 ? '+' + headroom + 'W Headroom' : 'Upgrade PSU') + '</span></div>' +
+          '<div class="tele-main">~' + estDraw + 'W Peak / ' + psuCap + 'W PSU (' + loadPct + '%)</div>' +
+          '<div class="tele-bar"><div class="tele-fill" style="width:' + loadPct + '%;background:' + psuColor + ';"></div></div>' +
+        '</div>' +
+        '<div class="tele-card">' +
+          '<div class="tele-top"><span class="tele-title">CPU ↔ GPU Synergy</span><span class="tele-badge" style="color:' + balColor + ';">' + balanceLabel + '</span></div>' +
+          '<div class="tele-main" style="font-size:1.02rem;margin-top:0.45rem;">' + balanceNote + '</div>' +
+          '<div class="tele-bar"><div class="tele-fill" style="width:' + balPct + '%;background:' + balColor + ';"></div></div>' +
+        '</div>';
+    }
+
+    function renderDeskBundle() {
+      const card = document.getElementById("desk-card");
+      if (!document.getElementById("desk-check").checked) { card.style.display = "none"; return; }
+      const total = currentData.total_price_inr;
+      let items = [];
+      if (total >= 120000) {
+        items = [
+          { cat: "Monitor", name: 'LG UltraGear 27GS75Q 27" 1440p', spec: "QHD IPS • 180Hz • 1ms • G-Sync", price: 21500 },
+          { cat: "Keyboard", name: "Keychron K2 V2 Wireless Mechanical", spec: "75% Hot-Swappable • Brown Switches", price: 7800 },
+          { cat: "Mouse", name: "Logitech G Pro X Superlight", spec: "HERO 25K Sensor • 63g Wireless", price: 9900 }
+        ];
+      } else if (total >= 65000) {
+        items = [
+          { cat: "Monitor", name: 'Acer Nitro XV272U V3 27" 1440p', spec: "QHD IPS • 180Hz • 0.5ms • HDR400", price: 16200 },
+          { cat: "Keyboard", name: "Royal Kludge RK84 Wireless Mech", spec: "Tri-Mode • Red Linear Switches", price: 4600 },
+          { cat: "Mouse", name: "Razer Cobra / Logitech G304", spec: "Lightweight Gaming Sensor • 1000Hz", price: 2900 }
+        ];
+      } else {
+        items = [
+          { cat: "Monitor", name: 'MSI G244F E2 24" 1080p', spec: "FHD Rapid IPS • 180Hz • 1ms", price: 9400 },
+          { cat: "Keyboard", name: "Redragon K552 Kumara RGB", spec: "TKL Mechanical • Outemu Red", price: 2400 },
+          { cat: "Mouse", name: "Logitech G102 Lightsync", spec: "8000 DPI Gaming Sensor • 85g", price: 1495 }
+        ];
+      }
+      const deskSum = items.reduce((a, b) => a + b.price, 0);
+      document.getElementById("desk-grid").innerHTML = items.map(i =>
+        '<div class="desk-item"><div class="desk-cat">' + i.cat + '</div><div class="desk-name">' + i.name + '</div><div class="desk-spec">' + i.spec + '</div><div class="desk-price">₹' + i.price.toLocaleString("en-IN") + '</div></div>'
+      ).join("") + '<div style="grid-column:1/-1; font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--muted); text-align:right;">Complete Desk Total (PC + Gear): <strong style="color:var(--ink);">₹' + (total + deskSum).toLocaleString("en-IN") + '</strong></div>';
+      card.style.display = "block";
     }
 
     function saveCurrentBuild() {
@@ -668,7 +683,7 @@
       const gpuName = currentData.parts.find(p => p.category === "gpu")?.name.split(" ").slice(0, 4).join(" ") || "Build";
       saved.unshift({
         id: Date.now(),
-        label: `₹${(currentData.total_price_inr / 1000).toFixed(1)}k • ${gpuName}`,
+        label: "₹" + (currentData.total_price_inr / 1000).toFixed(1) + "k • " + gpuName,
         data: JSON.parse(JSON.stringify(currentData))
       });
       localStorage.setItem("specforge_saved", JSON.stringify(saved.slice(0, 8)));
@@ -691,42 +706,6 @@
       renderSavedVault();
     }
 
-    function renderDeskBundle() {
-      const card = document.getElementById("desk-card");
-      if (!document.getElementById("desk-check").checked) { card.style.display = "none"; return; }
-      const total = currentData.total_price_inr;
-      let items = [];
-      if (total >= 120000) {
-        items = [
-          { cat: "Monitor", name: "LG UltraGear 27GS75Q 27" 1440p", spec: "QHD IPS • 180Hz • 1ms • G-Sync", price: 21500 },
-          { cat: "Keyboard", name: "Keychron K2 V2 Wireless Mechanical", spec: "75% Hot-Swappable • Brown Switches", price: 7800 },
-          { cat: "Mouse", name: "Logitech G Pro X Superlight", spec: "HERO 25K Sensor • 63g Wireless", price: 9900 }
-        ];
-      } else if (total >= 65000) {
-        items = [
-          { cat: "Monitor", name: "Acer Nitro XV272U V3 27" 1440p", spec: "QHD IPS • 180Hz • 0.5ms • HDR400", price: 16200 },
-          { cat: "Keyboard", name: "Royal Kludge RK84 Wireless Mech", spec: "Tri-Mode • Red Linear Switches", price: 4600 },
-          { cat: "Mouse", name: "Razer Cobra / Logitech G304", spec: "Lightweight Gaming Sensor • 1000Hz", price: 2900 }
-        ];
-      } else {
-        items = [
-          { cat: "Monitor", name: "MSI G244F E2 24" 1080p", spec: "FHD Rapid IPS • 180Hz • 1ms", price: 9400 },
-          { cat: "Keyboard", name: "Redragon K552 Kumara RGB", spec: "TKL Mechanical • Outemu Red", price: 2400 },
-          { cat: "Mouse", name: "Logitech G102 Lightsync", spec: "8000 DPI Gaming Sensor • 85g", price: 1495 }
-        ];
-      }
-      const deskSum = items.reduce((a, b) => a + b.price, 0);
-      document.getElementById("desk-grid").innerHTML = items.map(i => `
-        <div class="desk-item">
-          <div class="desk-cat">${i.cat}</div>
-          <div class="desk-name">${i.name}</div>
-          <div class="desk-spec">${i.spec}</div>
-          <div class="desk-price">₹${i.price.toLocaleString("en-IN")}</div>
-        </div>
-      `).join("") + `<div style="grid-column:1/-1; font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--muted); text-align:right;">Complete Desk Total (PC + Gear): <strong style="color:var(--ink);">₹${(total + deskSum).toLocaleString("en-IN")}</strong></div>`;
-      card.style.display = "block";
-    }
-
     function renderSavedVault() {
       const saved = JSON.parse(localStorage.getItem("specforge_saved") || "[]");
       const drawer = document.getElementById("saved-drawer");
@@ -734,42 +713,32 @@
       if (!saved.length) { drawer.style.display = "none"; return; }
       drawer.style.display = "block";
       cmpBtn.style.display = saved.length >= 2 ? "inline-block" : "none";
-      document.getElementById("saved-list").innerHTML = saved.map(s => `
-        <div class="saved-pill" onclick="loadSavedBuild(${s.id})">
-          <span>${s.label}</span>
-          <span class="del-x" onclick="deleteSavedBuild(event, ${s.id})">×</span>
-        </div>
-      `).join("");
+      document.getElementById("saved-list").innerHTML = saved.map(s =>
+        '<div class="saved-pill" onclick="loadSavedBuild(' + s.id + ')"><span>' + s.label + '</span><span class="del-x" onclick="deleteSavedBuild(event, ' + s.id + ')">×</span></div>'
+      ).join("");
     }
 
     function openCompareModal() {
       const saved = JSON.parse(localStorage.getItem("specforge_saved") || "[]");
       if (saved.length < 2) return;
-      const [a, b] = [saved[0].data, saved[1].data];
+      const a = saved[0].data, b = saved[1].data;
       const rows = a.parts.map((p, idx) => {
         const bp = b.parts[idx];
-        return `<tr><td><strong>${p.category.toUpperCase()}</strong></td><td>${p.name}<br><span style="color:var(--muted);font-size:0.78rem;">₹${p.price_inr.toLocaleString("en-IN")}</span></td><td>${bp.name}<br><span style="color:var(--muted);font-size:0.78rem;">₹${bp.price_inr.toLocaleString("en-IN")}</span></td></tr>`;
+        return '<tr><td><strong>' + p.category.toUpperCase() + '</strong></td><td>' + p.name + '<br><span style="color:var(--muted);font-size:0.78rem;">₹' + p.price_inr.toLocaleString("en-IN") + '</span></td><td>' + bp.name + '<br><span style="color:var(--muted);font-size:0.78rem;">₹' + bp.price_inr.toLocaleString("en-IN") + '</span></td></tr>';
       }).join("");
-      document.getElementById("compare-content").innerHTML = `
-        <table class="comp-table">
-          <thead><tr><th>Part</th><th>${saved[0].label}</th><th>${saved[1].label}</th></tr></thead>
-          <tbody>${rows}
-            <tr style="background:var(--surface-subtle);font-weight:700;">
-              <td>TOTAL</td>
-              <td style="color:var(--accent);">₹${a.total_price_inr.toLocaleString("en-IN")}</td>
-              <td style="color:var(--green);">₹${b.total_price_inr.toLocaleString("en-IN")}</td>
-            </tr>
-          </tbody>
-        </table>
-      `;
+      document.getElementById("compare-content").innerHTML =
+        '<table class="comp-table"><thead><tr><th>Part</th><th>' + saved[0].label + '</th><th>' + saved[1].label + '</th></tr></thead><tbody>' + rows +
+        '<tr style="background:var(--surface-subtle);font-weight:700;"><td>TOTAL</td><td style="color:var(--accent);">₹' + a.total_price_inr.toLocaleString("en-IN") + '</td><td style="color:var(--green);">₹' + b.total_price_inr.toLocaleString("en-IN") + '</td></tr></tbody></table>';
       document.getElementById("compare-modal").style.display = "grid";
     }
 
     function copyBuildList() {
       if (!currentData) return;
-      const lines = currentData.parts.map(p => `${p.category.toUpperCase()}: ${p.name} — ₹${p.price_inr.toLocaleString("en-IN"));
-      lines.push("\\nTOTAL: ₹${currentData.total_price_inr.toLocaleString("en-IN"));
-      navigator.clipboard.writeText(lines.join("\n"));
+      const lines = currentData.parts.map(p => p.category.toUpperCase() + ": " + p.name + " — ₹" + p.price_inr.toLocaleString("en-IN"));
+      lines.push("");
+      lines.push("TOTAL: ₹" + currentData.total_price_inr.toLocaleString("en-IN"));
+      navigator.clipboard.writeText(lines.join("
+"));
       alert("Spec sheet copied to clipboard.");
     }
   </script>
