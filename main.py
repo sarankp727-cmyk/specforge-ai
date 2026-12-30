@@ -93,6 +93,8 @@ def load_catalog() -> List[Part]:
 
         if cat == "cpu":
             socket = compat.strip()
+            if socket == "AM4" and re.search(r"Ryzen\s+[3579]\s+[12]\d{3}", model):
+                socket = "AM4_OLD"
             ram_type = "DDR5" if socket in {"AM5", "LGA1851"} else "DDR4"
             if "X3D" in model:
                 score += 18
@@ -185,7 +187,12 @@ def fallback_parse(prompt: str) -> UserRequirements:
 def compatible_options(category: str, socket=None, ram_type=None, need_wifi=False, prefer_nvidia=False, min_watts=0, mobo_ff=None, compact=False) -> List[Part]:
     items = [p for p in CATALOG if p.category == category]
     if socket:
-        items = [p for p in items if p.socket == socket]
+        if category == "motherboard" and socket.startswith("AM4"):
+            items = [p for p in items if p.socket and p.socket.startswith("AM4")]
+            if socket == "AM4_OLD":
+                items = [p for p in items if "B550" not in p.name and "A520" not in p.name]
+        else:
+            items = [p for p in items if p.socket == socket]
     if ram_type:
         items = [p for p in items if p.ram_type == ram_type]
     if need_wifi and category == "motherboard":
