@@ -190,7 +190,7 @@ def compatible_options(category: str, socket=None, ram_type=None, need_wifi=Fals
         if category == "motherboard" and socket.startswith("AM4"):
             items = [p for p in items if p.socket and p.socket.startswith("AM4")]
             if socket == "AM4_OLD":
-                items = [p for p in items if "B550" not in p.name and "A520" not in p.name]
+                items = [p for p in items if not any(x in p.name for x in ["B550", "A520", "X570"])]
         else:
             items = [p for p in items if p.socket == socket]
     if ram_type:
