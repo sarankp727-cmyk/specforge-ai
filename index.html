@@ -734,12 +734,10 @@
 
     function copyBuildList() {
       if (!currentData) return;
-      const lines = currentData.parts.map(p => p.category.toUpperCase() + ": " + p.name + " — ₹" + p.price_inr.toLocaleString("en-IN"));
-      lines.push("");
+      const lines = currentData.parts.map(p => p.category.toUpperCase() + ": " + p.name + " - ₹" + p.price_inr.toLocaleString("en-IN"));
       lines.push("TOTAL: ₹" + currentData.total_price_inr.toLocaleString("en-IN"));
-      navigator.clipboard.writeText(lines.join("
-"));
-      alert("Spec sheet copied to clipboard.");
+      navigator.clipboard.writeText(lines.join(" | "));
+      alert("Spec sheet copied!");
     }
   </script>
 </body>
