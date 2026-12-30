@@ -114,9 +114,14 @@ def load_catalog() -> List[Part]:
             if "5090" in model: tdp = 575
             elif "4090" in model: tdp = 450
             elif "5080" in model or "4080" in model or "7900 XTX" in model: tdp = 350
-            elif "5070 Ti" in model or "4070 Ti" in model or "7900 XT" in model: tdp = 300
-            elif "5070" in model or "4070" in model or "9070" in model or "7800 XT" in model: tdp = 240
-            else: tdp = 165
+            elif "5070 Ti" in model or "4070 Ti" in model or "7900 XT" in model or "6950" in model or "6900" in model: tdp = 300
+            elif "5070" in model or "4070" in model or "9070" in model or "7800" in model or "6800" in model: tdp = 250
+            elif "5700" in model or "6700" in model or "6750" in model or "7700" in model or "3070" in model or "3060 Ti" in model: tdp = 215
+            else: tdp = 175
+
+        elif cat == "storage":
+            if "nvme" in specs.lower() or "m.2" in specs.lower():
+                score += 6
 
         elif cat == "ram":
             ram_type = "DDR5" if "DDR5" in compat else "DDR4"
@@ -221,6 +226,14 @@ def solve_build(req: UserRequirements):
     mobos = compatible_options("motherboard", socket=cpu.socket, ram_type=cpu.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc)
     mobo = pick_within_cap(mobos, budget * w["motherboard"])
     rams = compatible_options("ram", ram_type=cpu.ram_type)
+    if req.use_case in {"gaming", "editing_3d", "streaming_allround"} and budget >= 35000:
+        min_gb = 32 if budget >= 95000 else 16
+        sized_rams = [
+            r for r in rams
+            if (m := re.search(r"(\d+)\s*GB", r.name + " " + r.specs, re.I)) and int(m.group(1)) >= min_gb
+        ]
+        if sized_rams:
+            rams = sized_rams
     ram = pick_within_cap(rams, budget * w["ram"])
     storages = compatible_options("storage")
     storage = pick_within_cap(storages, budget * w["storage"])
@@ -228,7 +241,7 @@ def solve_build(req: UserRequirements):
     case = pick_within_cap(cases, budget * w["case"])
 
     def get_psu(c: Part, g: Part) -> Part:
-        req_w = c.tdp_watts + g.tdp_watts + 220
+        req_w = max(550, c.tdp_watts + g.tdp_watts + 250)
         return compatible_options("psu", min_watts=req_w)[0]
 
     psu = get_psu(cpu, gpu)
