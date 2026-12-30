@@ -33,6 +33,7 @@ class UserRequirements(BaseModel):
     need_wifi: bool = Field(description="True if user mentions Wi-Fi, wireless, or no ethernet.")
     prefer_nvidia: bool = Field(description="True if user prefers NVIDIA, RTX, CUDA, ray tracing, or Blender/AI.")
     compact_pc: bool = Field(default=False, description="True if user asks for mini, compact, or small form factor PC.")
+    include_legacy: bool = Field(default=False, description="True if user asks for used, second-hand, or older-gen parts.")
 
 @dataclass
 class Part:
@@ -51,6 +52,7 @@ class Part:
     wattage_capacity: int = 0
     has_wifi: bool = False
     cuda_support: bool = False
+    is_legacy: bool = False
 
 CAT_MAP = {
     "CPU": "cpu",
@@ -135,12 +137,22 @@ def load_catalog() -> List[Part]:
         elif cat == "case":
             supported_ff = [x.strip() for x in compat.split(";")]
 
+        legacy_patterns = [
+            r"Ryzen\s+[3579]\s+[123]\d{3}",
+            r"i[3579]-(?:9|10|11)\d{3}",
+            r"GTX\s+1[06]\d{2}",
+            r"RX\s+5[567]\d{2}",
+            r"RTX\s+20\d{2}",
+            r"B450|A320|X470|H410|B460|H510|B560|Z490|Z590"
+        ]
+        is_legacy = any(re.search(pat, full_name, re.I) for pat in legacy_patterns)
+
         items.append(Part(
             category=cat, name=full_name, price_inr=price, perf_score=round(score, 2),
             specs=f"{specs} • [{tier}]", brand=brand, workload_tier=tier,
             socket=socket, ram_type=ram_type, form_factor=form_factor,
             supported_ff=supported_ff, tdp_watts=tdp, wattage_capacity=watts,
-            has_wifi=wifi, cuda_support=cuda
+            has_wifi=wifi, cuda_support=cuda, is_legacy=is_legacy
         ))
     return items
 
@@ -184,8 +196,12 @@ def fallback_parse(prompt: str) -> UserRequirements:
     compact = any(w in text for w in ["mini", "itx", "compact", "small"])
     return UserRequirements(budget_inr=budget, use_case=use_case, need_wifi=need_wifi, prefer_nvidia=prefer_nvidia, compact_pc=compact)
 
-def compatible_options(category: str, socket=None, ram_type=None, need_wifi=False, prefer_nvidia=False, min_watts=0, mobo_ff=None, compact=False) -> List[Part]:
+def compatible_options(category: str, socket=None, ram_type=None, need_wifi=False, prefer_nvidia=False, min_watts=0, mobo_ff=None, compact=False, include_legacy=True) -> List[Part]:
     items = [p for p in CATALOG if p.category == category]
+    if not include_legacy:
+        modern = [p for p in items if not p.is_legacy]
+        if modern:
+            items = modern
     if socket:
         if category == "motherboard" and socket.startswith("AM4"):
             items = [p for p in items if p.socket and p.socket.startswith("AM4")]
@@ -225,12 +241,12 @@ def solve_build(req: UserRequirements):
     budget = max(25000, req.budget_inr)
     w = WORKLOAD_WEIGHTS.get(req.use_case, WORKLOAD_WEIGHTS["gaming"])
 
-    cpus = compatible_options("cpu")
+    cpus = compatible_options("cpu", include_legacy=req.include_legacy)
     cpu = pick_within_cap(cpus, budget * w["cpu"])
-    gpus = compatible_options("gpu", prefer_nvidia=req.prefer_nvidia)
+    gpus = compatible_options("gpu", prefer_nvidia=req.prefer_nvidia, include_legacy=req.include_legacy)
     gpu = pick_within_cap(gpus, budget * w["gpu"])
 
-    mobos = compatible_options("motherboard", socket=cpu.socket, ram_type=cpu.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc)
+    mobos = compatible_options("motherboard", socket=cpu.socket, ram_type=cpu.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc, include_legacy=req.include_legacy)
     mobo = pick_within_cap(mobos, budget * w["motherboard"])
     rams = compatible_options("ram", ram_type=cpu.ram_type)
     if req.use_case in {"gaming", "editing_3d", "streaming_allround"} and budget >= 35000:
@@ -262,14 +278,14 @@ def solve_build(req: UserRequirements):
             break
         for cat in priority:
             if cat == "gpu":
-                for cand in [p for p in compatible_options("gpu", prefer_nvidia=req.prefer_nvidia) if p.perf_score > gpu.perf_score]:
+                for cand in [p for p in compatible_options("gpu", prefer_nvidia=req.prefer_nvidia, include_legacy=req.include_legacy) if p.perf_score > gpu.perf_score]:
                     new_psu = get_psu(cpu, cand)
                     if (cand.price_inr - gpu.price_inr) + (new_psu.price_inr - psu.price_inr) <= remaining:
                         gpu, psu, improved = cand, new_psu, True
                         break
             elif cat == "cpu":
                 for cand in [p for p in cpus if p.perf_score > cpu.perf_score]:
-                    c_mobos = compatible_options("motherboard", socket=cand.socket, ram_type=cand.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc)
+                    c_mobos = compatible_options("motherboard", socket=cand.socket, ram_type=cand.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc, include_legacy=req.include_legacy)
                     c_rams = compatible_options("ram", ram_type=cand.ram_type)
                     if not c_mobos or not c_rams:
                         continue
@@ -293,7 +309,7 @@ def solve_build(req: UserRequirements):
                         storage, improved = cand, True
                         break
             elif cat == "motherboard":
-                for cand in [p for p in compatible_options("motherboard", socket=cpu.socket, ram_type=cpu.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc) if p.perf_score > mobo.perf_score]:
+                for cand in [p for p in compatible_options("motherboard", socket=cpu.socket, ram_type=cpu.ram_type, need_wifi=req.need_wifi, compact=req.compact_pc, include_legacy=req.include_legacy) if p.perf_score > mobo.perf_score]:
                     if cand.price_inr - mobo.price_inr <= remaining:
                         mobo, improved = cand, True
                         break
@@ -330,6 +346,7 @@ class BuildRequest(BaseModel):
     use_case_override: Optional[Literal["gaming", "editing_3d", "office_coding", "streaming_allround"]] = None
     need_wifi_override: Optional[bool] = None
     prefer_nvidia_override: Optional[bool] = None
+    include_legacy_override: Optional[bool] = None
 
 @app.get("/")
 def serve_home():
@@ -366,6 +383,8 @@ def create_pc_build(body: BuildRequest):
         req.need_wifi = body.need_wifi_override
     if body.prefer_nvidia_override is not None:
         req.prefer_nvidia = body.prefer_nvidia_override
+    if body.include_legacy_override is not None:
+        req.include_legacy = body.include_legacy_override
 
     build_data = solve_build(req)
 
